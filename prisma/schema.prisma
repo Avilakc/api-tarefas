@@ -7,9 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Usuario {
+  id       Int      @id @default(autoincrement())
+  nome     String
+  email    String   @unique
+  senha    String
+  criadoEm DateTime @default(now())
+  tarefas  Tarefa[]
+}
+
 model Tarefa {
   id        Int      @id @default(autoincrement())
   titulo    String
   concluida Boolean  @default(false)
   criadaEm  DateTime @default(now())
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
 }
