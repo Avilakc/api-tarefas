@@ -2,6 +2,7 @@ import express from "express";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { z } from "zod";
 
 const app = express();
 const prisma = new PrismaClient();
@@ -9,15 +10,39 @@ const PORT = 3000;
 
 app.use(express.json());
 
+// validação de dados usando Zod
+const usuarioSchema = z.object({
+  nome: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
+  email: z.string().email("Email inválido"),
+  senha: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+});
+
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  senha: z.string().min(1, "Senha é obrigatória"),
+});
+
+const tarefaSchema = z.object({
+  titulo: z
+    .string()
+    .min(1, "O campo titulo é obrigatório")
+    .max(200, "Título muito longo"),
+});
+const tarefaUpdateSchema = z.object({
+  titulo: z.string().min(1).max(200).optional(),
+  concluida: z.boolean().optional(),
+});
+
 // cadastra um novo usuário
 app.post("/usuarios", async (req, res) => {
-  const { nome, email, senha } = req.body;
+  const resultado = usuarioSchema.safeParse(req.body);
 
-  if (!nome || !email || !senha) {
-    return res
-      .status(400)
-      .json({ erro: "Nome, email e senha são obrigatórios" });
+  if (!resultado.success) {
+    const erros = resultado.error.issues.map((issue) => issue.message);
+    return res.status(400).json({ erro: erros });
   }
+
+  const { nome, email, senha } = resultado.data;
 
   const senhaCriptografada = await bcrypt.hash(senha, 10);
 
@@ -36,14 +61,16 @@ app.post("/usuarios", async (req, res) => {
     res.status(500).json({ erro: "Erro interno do servidor" });
   }
 });
-
 // login do usuário
 app.post("/login", async (req, res) => {
-  const { email, senha } = req.body;
+  const resultado = loginSchema.safeParse(req.body);
 
-  if (!email || !senha) {
-    return res.status(400).json({ erro: "Email e senha são obrigatórios" });
+  if (!resultado.success) {
+    const erros = resultado.error.issues.map((issue) => issue.message);
+    return res.status(400).json({ erro: erros });
   }
+
+  const { email, senha } = resultado.data;
 
   const usuario = await prisma.usuario.findUnique({ where: { email } });
 
@@ -93,6 +120,11 @@ app.get("/tarefas", autenticar, async (req, res) => {
 // busca uma tarefa pelo id
 app.get("/tarefas/:id", autenticar, async (req, res) => {
   const id = Number(req.params.id);
+
+  if (isNaN(id)) {
+    return res.status(400).json({ erro: "ID inválido" });
+  }
+
   const tarefa = await prisma.tarefa.findUnique({ where: { id } });
 
   if (!tarefa || tarefa.usuarioId !== req.usuarioId) {
@@ -104,11 +136,14 @@ app.get("/tarefas/:id", autenticar, async (req, res) => {
 
 // cria uma nova tarefa
 app.post("/tarefas", autenticar, async (req, res) => {
-  const { titulo } = req.body;
+  const resultado = tarefaSchema.safeParse(req.body);
 
-  if (!titulo) {
-    return res.status(400).json({ erro: "O campo titulo é obrigatório" });
+  if (!resultado.success) {
+    const erros = resultado.error.issues.map((issue) => issue.message);
+    return res.status(400).json({ erro: erros });
   }
+
+  const { titulo } = resultado.data;
 
   const tarefa = await prisma.tarefa.create({
     data: { titulo, usuarioId: req.usuarioId },
@@ -120,12 +155,18 @@ app.post("/tarefas", autenticar, async (req, res) => {
 // atualiza uma tarefa
 app.put("/tarefas/:id", autenticar, async (req, res) => {
   const id = Number(req.params.id);
-  const { titulo, concluida } = req.body;
+
+  const resultado = tarefaUpdateSchema.safeParse(req.body);
+
+  if (!resultado.success) {
+    const erros = resultado.error.issues.map((issue) => issue.message);
+    return res.status(400).json({ erro: erros });
+  }
 
   try {
     const tarefa = await prisma.tarefa.update({
       where: { id, usuarioId: req.usuarioId },
-      data: { titulo, concluida },
+      data: resultado.data,
     });
     res.json(tarefa);
   } catch (erro) {
