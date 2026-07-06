@@ -26,7 +26,7 @@ export async function login(req, res) {
   }
 
   const token = jwt.sign({ id: usuario.id }, process.env.JWT_SECRET, {
-    expiresIn: "7d",
+    expiresIn: "1h",
   });
 
   res.json({ token });

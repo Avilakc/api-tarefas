@@ -35,6 +35,6 @@ describe("POST /usuarios", () => {
       email,
       senha: "123456",
     });
-    expect(resposta.status).toBe(409);
+    expect(resposta.status).toBe(400);
   });
 });

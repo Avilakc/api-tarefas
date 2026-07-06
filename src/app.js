@@ -1,11 +1,14 @@
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
+import helmet from "helmet";
 import usuarioRoutes from "./routes/usuario.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import tarefaRoutes from "./routes/tarefa.routes.js";
 
 const app = express();
+
+app.use(helmet());
 
 app.use(
   cors({
@@ -21,7 +24,15 @@ const limiter = rateLimit({
   message: { erro: "Muitas requisições, tente novamente em 15 minutos" },
 });
 
+const limiterAuth = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { erro: "Muitas tentativas, tente novamente em 15 minutos" },
+});
+
 app.use(limiter);
+app.use("/login", limiterAuth);
+app.use("/usuarios", limiterAuth);
 
 app.use(express.json());
 

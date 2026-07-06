@@ -24,7 +24,7 @@ export async function criarUsuario(req, res) {
       .json({ id: usuario.id, nome: usuario.nome, email: usuario.email });
   } catch (erro) {
     if (erro.code === "P2002") {
-      return res.status(409).json({ erro: "Email já cadastrado" });
+      return res.status(400).json({ erro: "Dados inválidos" });
     }
     res.status(500).json({ erro: "Erro interno do servidor" });
   }
