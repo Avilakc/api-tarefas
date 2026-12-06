@@ -37,6 +37,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run typecheck
+
       # Banco efêmero do CI: os testes exigem um .env.test
       - name: Cria .env.test
         run: |

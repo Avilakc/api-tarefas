@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import "./types/express.js";
 import { env } from "./config/env.js";
 import { rotaNaoEncontrada, tratarErros } from "./middlewares/erros.js";
 import usuarioRoutes from "./routes/usuario.routes.js";

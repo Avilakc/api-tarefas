@@ -2,7 +2,7 @@
 
 API REST de lista de tarefas com cadastro, login via JWT e tarefas isoladas por usuário.
 
-**Stack:** Node.js, Express 5, Prisma (PostgreSQL), Zod, bcrypt, helmet, express-rate-limit. Testes com Vitest + Supertest.
+**Stack:** Node.js 24, TypeScript (`strict`), Express 5, Prisma (PostgreSQL), Zod, bcrypt, helmet, express-rate-limit. Testes com Vitest + Supertest.
 
 ## Como rodar
 
@@ -10,8 +10,16 @@ API REST de lista de tarefas com cadastro, login via JWT e tarefas isoladas por 
 npm install
 cp .env.example .env      # preencha DATABASE_URL e JWT_SECRET
 npx prisma migrate dev    # cria as tabelas
-npm run dev               # http://localhost:3000
+npm run dev               # http://localhost:3000 (tsx com recarga automática)
 ```
+
+Outros scripts:
+
+| Script              | O que faz                                        |
+| ------------------- | ------------------------------------------------ |
+| `npm run typecheck` | Verifica os tipos sem gerar arquivos             |
+| `npm run build`     | Compila para `dist/`                             |
+| `npm start`         | Roda o build compilado (`dist/server.js`)        |
 
 ### Variáveis de ambiente
 
@@ -34,7 +42,7 @@ npm test
 
 Sem `.env.test` os testes se recusam a rodar, para não tocar no banco de desenvolvimento ou produção. Os usuários criados (`@teste.com`) são apagados ao final.
 
-O CI (`.github/workflows/ci.yml`) roda os testes num Postgres efêmero e faz `npm audit` a cada push e pull request.
+O CI (`.github/workflows/ci.yml`) verifica os tipos, roda os testes num Postgres efêmero e faz `npm audit` a cada push e pull request.
 
 ## Endpoints
 
@@ -55,7 +63,7 @@ Rotas autenticadas esperam o header `Authorization: Bearer <token>`. Erros vêm 
 
 ## Deploy (Vercel)
 
-A Vercel detecta o Express pelo `src/app.js` (que exporta o app) e roda a API como uma função serverless. O `vercel.json` fixa a região em São Paulo (`gru1`), perto do banco no Neon (`sa-east-1`).
+A Vercel detecta o Express pelo `src/app.ts` (que exporta o app), compila o TypeScript e roda a API como uma função serverless. O `vercel.json` fixa a região em São Paulo (`gru1`), perto do banco no Neon (`sa-east-1`).
 
 1. Na Vercel, **Add New → Project** e importe o repositório `api-tarefas` (framework: Express, detectado automaticamente).
 2. Em **Environment Variables**, defina:
@@ -69,4 +77,4 @@ A Vercel detecta o Express pelo `src/app.js` (que exporta o app) e roda a API co
    npm run migrate:deploy   # usa o DATABASE_URL do .env
    ```
 
-**Limitações do serverless:** o `server.js` (com `app.listen`) só é usado localmente. O rate limit guarda os contadores em memória, então cada instância da função tem os seus e os limites ficam aproximados. Para limites exatos, use um store compartilhado (ex.: Redis da Upstash).
+**Limitações do serverless:** o `server.ts` (com `app.listen`) só é usado localmente. O rate limit guarda os contadores em memória, então cada instância da função tem os seus e os limites ficam aproximados. Para limites exatos, use um store compartilhado (ex.: Redis da Upstash).
