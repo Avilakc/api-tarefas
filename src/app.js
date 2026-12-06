@@ -2,31 +2,41 @@ import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import { env } from "./config/env.js";
+import { rotaNaoEncontrada, tratarErros } from "./middlewares/erros.js";
 import usuarioRoutes from "./routes/usuario.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import tarefaRoutes from "./routes/tarefa.routes.js";
 
 const app = express();
 
+// O Railway fica atrás de um proxy: sem isso o rate limit vê o IP do proxy
+// e todos os usuários dividem o mesmo limite.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 
 app.use(
   cors({
-    origin: "http://localhost:5173", // endereço do Vite em desenvolvimento
+    origin: env.CORS_ORIGINS,
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
 
+const pularEmTestes = () => env.NODE_ENV === "test";
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100,
+  limit: 100,
+  skip: pularEmTestes,
   message: { erro: "Muitas requisições, tente novamente em 15 minutos" },
 });
 
 const limiterAuth = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  limit: 10,
+  skip: pularEmTestes,
   message: { erro: "Muitas tentativas, tente novamente em 15 minutos" },
 });
 
@@ -43,5 +53,8 @@ app.get("/", (req, res) => {
 app.use(usuarioRoutes);
 app.use(authRoutes);
 app.use(tarefaRoutes);
+
+app.use(rotaNaoEncontrada);
+app.use(tratarErros);
 
 export default app;
