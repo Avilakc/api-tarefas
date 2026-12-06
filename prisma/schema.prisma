@@ -17,10 +17,13 @@ model Usuario {
 }
 
 model Tarefa {
-  id        Int      @id @default(autoincrement())
-  titulo    String
-  concluida Boolean  @default(false)
-  criadaEm  DateTime @default(now())
-  usuarioId Int
-  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  id           Int      @id @default(autoincrement())
+  titulo       String
+  concluida    Boolean  @default(false)
+  criadaEm     DateTime @default(now())
+  atualizadaEm DateTime @default(now()) @updatedAt
+  usuarioId    Int
+  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
 }
