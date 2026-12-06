@@ -14,6 +14,12 @@ dotenv.config({ path: ".env.test", override: true, quiet: true });
 const { prisma } = await import("../lib/prisma.js");
 
 afterAll(async () => {
-  await prisma.usuario.deleteMany({ where: { email: { endsWith: "@teste.com" } } });
+  const deTeste = { email: { endsWith: "@teste.com" } };
+  // Projetos não somem junto com os usuários: apaga antes os que só têm
+  // membros de teste (as tarefas e convites vão junto, em cascata)
+  await prisma.projeto.deleteMany({
+    where: { membros: { every: { usuario: deTeste } } },
+  });
+  await prisma.usuario.deleteMany({ where: deTeste });
   await prisma.$disconnect();
 });
