@@ -21,6 +21,7 @@ app.use(
     origin: env.CORS_ORIGINS,
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: ["X-Total-Count"],
   }),
 );
 

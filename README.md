@@ -34,6 +34,8 @@ npm test
 
 Sem `.env.test` os testes se recusam a rodar, para não tocar no banco de desenvolvimento ou produção. Os usuários criados (`@teste.com`) são apagados ao final.
 
+O CI (`.github/workflows/ci.yml`) roda os testes num Postgres efêmero e faz `npm audit` a cada push e pull request.
+
 ## Endpoints
 
 | Método | Rota            | Auth | Descrição                          |
@@ -41,11 +43,13 @@ Sem `.env.test` os testes se recusam a rodar, para não tocar no banco de desenv
 | GET    | `/`             | —    | Health check                       |
 | POST   | `/usuarios`     | —    | Cadastro `{ nome, email, senha }`  |
 | POST   | `/login`        | —    | Login `{ email, senha }` → `{ token }` |
-| GET    | `/tarefas`      | JWT  | Lista as tarefas do usuário        |
+| GET    | `/tarefas`      | JWT  | Lista as tarefas do usuário (ver filtros abaixo) |
 | GET    | `/tarefas/:id`  | JWT  | Busca uma tarefa                   |
 | POST   | `/tarefas`      | JWT  | Cria `{ titulo }`                  |
 | PUT    | `/tarefas/:id`  | JWT  | Atualiza `{ titulo?, concluida? }` |
 | DELETE | `/tarefas/:id`  | JWT  | Remove                             |
+
+`GET /tarefas` aceita `status` (`todas`, `pendentes`, `concluidas`), `pagina` (a partir de 1) e `limite` (1–100). Sem `limite`, retorna todas. O total de tarefas do filtro vem no header `X-Total-Count`.
 
 Rotas autenticadas esperam o header `Authorization: Bearer <token>`. Erros vêm como `{ "erro": "..." }` (ou lista de mensagens em erros de validação).
 

@@ -56,6 +56,33 @@ describe("Rotas /tarefas", () => {
       expect(resposta.body.map((t) => t.titulo)).toEqual(["primeira", "segunda"]);
     });
 
+    it("Deve filtrar por status e paginar, informando o total", async () => {
+      const criadas = [];
+      for (const titulo of ["a", "b", "c"]) criadas.push(await criar(titulo));
+      await autenticado(request(app).put(`/tarefas/${criadas[1].body.id}`)).send({
+        concluida: true,
+      });
+
+      const pendentes = await autenticado(
+        request(app).get("/tarefas?status=pendentes&pagina=2&limite=1"),
+      );
+      const concluidas = await autenticado(
+        request(app).get("/tarefas?status=concluidas"),
+      );
+
+      expect(pendentes.headers["x-total-count"]).toBe("2");
+      expect(pendentes.body.map((t) => t.titulo)).toEqual(["c"]);
+      expect(concluidas.body.map((t) => t.titulo)).toEqual(["b"]);
+    });
+
+    it("Deve rejeitar parâmetros de listagem inválidos (400)", async () => {
+      const resposta = await autenticado(
+        request(app).get("/tarefas?status=xyz&limite=1000"),
+      );
+
+      expect(resposta.status).toBe(400);
+    });
+
     it("Deve retornar 400 para ID inválido", async () => {
       const resposta = await autenticado(request(app).get("/tarefas/abc"));
 

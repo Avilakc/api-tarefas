@@ -1,10 +1,25 @@
 import { prisma } from "../lib/prisma.js";
 
+const filtroPorStatus = {
+  todas: {},
+  pendentes: { concluida: false },
+  concluidas: { concluida: true },
+};
+
 export async function listarTarefas(req, res) {
-  const tarefas = await prisma.tarefa.findMany({
-    where: { usuarioId: req.usuarioId },
-    orderBy: { id: "asc" },
-  });
+  const { status, pagina, limite } = req.validado.query;
+  const where = { usuarioId: req.usuarioId, ...filtroPorStatus[status] };
+
+  const [tarefas, total] = await prisma.$transaction([
+    prisma.tarefa.findMany({
+      where,
+      orderBy: { id: "asc" },
+      ...(limite && { skip: (pagina - 1) * limite, take: limite }),
+    }),
+    prisma.tarefa.count({ where }),
+  ]);
+
+  res.set("X-Total-Count", String(total));
   res.json(tarefas);
 }
 

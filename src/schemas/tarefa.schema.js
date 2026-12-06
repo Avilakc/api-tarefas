@@ -21,3 +21,17 @@ export const tarefaUpdateSchema = z
 export const idParamSchema = z.object({
   id: z.coerce.number("ID inválido").int("ID inválido").positive("ID inválido"),
 });
+
+export const listarTarefasQuerySchema = z.object({
+  status: z
+    .enum(["todas", "pendentes", "concluidas"], "Status inválido")
+    .default("todas"),
+  pagina: z.coerce.number("Página inválida").int("Página inválida").positive("Página inválida").default(1),
+  // Sem limite, retorna todas (compatível com clientes antigos)
+  limite: z.coerce
+    .number("Limite inválido")
+    .int("Limite inválido")
+    .min(1, "Limite inválido")
+    .max(100, "Limite máximo é 100")
+    .optional(),
+});

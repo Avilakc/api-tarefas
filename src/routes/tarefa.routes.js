@@ -3,6 +3,7 @@ import { autenticar } from "../middlewares/autenticar.js";
 import { validar } from "../middlewares/validar.js";
 import {
   idParamSchema,
+  listarTarefasQuerySchema,
   tarefaSchema,
   tarefaUpdateSchema,
 } from "../schemas/tarefa.schema.js";
@@ -19,7 +20,7 @@ const validarId = validar(idParamSchema, "params");
 
 router.use("/tarefas", autenticar);
 
-router.get("/tarefas", listarTarefas);
+router.get("/tarefas", validar(listarTarefasQuerySchema, "query"), listarTarefas);
 router.get("/tarefas/:id", validarId, buscarTarefa);
 router.post("/tarefas", validar(tarefaSchema), criarTarefa);
 router.put("/tarefas/:id", validarId, validar(tarefaUpdateSchema), atualizarTarefa);
