@@ -1,13 +1,14 @@
 {
   "name": "api-tarefas",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "API REST de tarefas com autenticação JWT",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "vitest",
-    "postinstall": "prisma generate"
+    "test": "vitest run",
+    "postinstall": "prisma generate",
+    "test:watch": "vitest",
+    "migrate:deploy": "prisma migrate deploy"
   },
   "keywords": [],
   "author": "",
@@ -29,5 +30,8 @@
     "prisma": "^6.19.3",
     "supertest": "^7.2.2",
     "vitest": "^4.1.9"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
