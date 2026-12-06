@@ -1,31 +1,32 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
-import { loginSchema } from "../schemas/usuario.schema.js";
+import { env } from "../config/env.js";
+
+// Hash usado quando o email não existe, para que a resposta leve o mesmo
+// tempo nos dois casos e não permita descobrir quais emails estão cadastrados.
+const HASH_FALSO = bcrypt.hashSync("senha-inexistente", 10);
 
 export async function login(req, res) {
-  const resultado = loginSchema.safeParse(req.body);
+  const { email, senha } = req.validado.body;
 
-  if (!resultado.success) {
-    const erros = resultado.error.issues.map((issue) => issue.message);
-    return res.status(400).json({ erro: erros });
-  }
+  // Busca sem diferenciar maiúsculas: contas antigas podem ter sido
+  // cadastradas antes da normalização do email.
+  const usuario = await prisma.usuario.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
 
-  const { email, senha } = resultado.data;
+  const senhaCorreta = await bcrypt.compare(
+    senha,
+    usuario?.senha ?? HASH_FALSO,
+  );
 
-  const usuario = await prisma.usuario.findUnique({ where: { email } });
-
-  if (!usuario) {
+  if (!usuario || !senhaCorreta) {
     return res.status(401).json({ erro: "Email ou senha inválidos" });
   }
 
-  const senhaCorreta = await bcrypt.compare(senha, usuario.senha);
-
-  if (!senhaCorreta) {
-    return res.status(401).json({ erro: "Email ou senha inválidos" });
-  }
-
-  const token = jwt.sign({ id: usuario.id }, process.env.JWT_SECRET, {
+  const token = jwt.sign({ id: usuario.id }, env.JWT_SECRET, {
+    algorithm: "HS256",
     expiresIn: "1h",
   });
 

@@ -1,5 +1,11 @@
 import { Router } from "express";
 import { autenticar } from "../middlewares/autenticar.js";
+import { validar } from "../middlewares/validar.js";
+import {
+  idParamSchema,
+  tarefaSchema,
+  tarefaUpdateSchema,
+} from "../schemas/tarefa.schema.js";
 import {
   listarTarefas,
   buscarTarefa,
@@ -9,11 +15,14 @@ import {
 } from "../controllers/tarefa.controller.js";
 
 const router = Router();
+const validarId = validar(idParamSchema, "params");
 
-router.get("/tarefas", autenticar, listarTarefas);
-router.get("/tarefas/:id", autenticar, buscarTarefa);
-router.post("/tarefas", autenticar, criarTarefa);
-router.put("/tarefas/:id", autenticar, atualizarTarefa);
-router.delete("/tarefas/:id", autenticar, deletarTarefa);
+router.use("/tarefas", autenticar);
+
+router.get("/tarefas", listarTarefas);
+router.get("/tarefas/:id", validarId, buscarTarefa);
+router.post("/tarefas", validar(tarefaSchema), criarTarefa);
+router.put("/tarefas/:id", validarId, validar(tarefaUpdateSchema), atualizarTarefa);
+router.delete("/tarefas/:id", validarId, deletarTarefa);
 
 export default router;

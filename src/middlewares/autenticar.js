@@ -1,19 +1,20 @@
 import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
 
 export function autenticar(req, res, next) {
-  const authHeader = req.headers.authorization;
+  const [esquema, token] = req.headers.authorization?.split(" ") ?? [];
 
-  if (!authHeader) {
+  if (esquema !== "Bearer" || !token) {
     return res.status(401).json({ erro: "Token não fornecido" });
   }
 
-  const token = authHeader.split(" ")[1];
-
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
     req.usuarioId = payload.id;
     next();
-  } catch (erro) {
+  } catch {
     return res.status(401).json({ erro: "Token inválido ou expirado" });
   }
 }

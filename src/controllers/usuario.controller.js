@@ -1,16 +1,8 @@
 import bcrypt from "bcrypt";
 import { prisma } from "../lib/prisma.js";
-import { usuarioSchema } from "../schemas/usuario.schema.js";
 
 export async function criarUsuario(req, res) {
-  const resultado = usuarioSchema.safeParse(req.body);
-
-  if (!resultado.success) {
-    const erros = resultado.error.issues.map((issue) => issue.message);
-    return res.status(400).json({ erro: erros });
-  }
-
-  const { nome, email, senha } = resultado.data;
+  const { nome, email, senha } = req.validado.body;
 
   const senhaCriptografada = await bcrypt.hash(senha, 10);
 
@@ -23,9 +15,10 @@ export async function criarUsuario(req, res) {
       .status(201)
       .json({ id: usuario.id, nome: usuario.nome, email: usuario.email });
   } catch (erro) {
+    // Mensagem genérica de propósito: não revelar que o email já existe
     if (erro.code === "P2002") {
       return res.status(400).json({ erro: "Dados inválidos" });
     }
-    res.status(500).json({ erro: "Erro interno do servidor" });
+    throw erro;
   }
 }
