@@ -53,7 +53,20 @@ O CI (`.github/workflows/ci.yml`) roda os testes num Postgres efêmero e faz `np
 
 Rotas autenticadas esperam o header `Authorization: Bearer <token>`. Erros vêm como `{ "erro": "..." }` (ou lista de mensagens em erros de validação).
 
-## Deploy (Railway)
+## Deploy (Vercel)
 
-- Defina `DATABASE_URL`, `JWT_SECRET` e `CORS_ORIGIN` (URL do frontend).
-- Aplique as migrations com `npm run migrate:deploy` antes de iniciar a nova versão.
+A Vercel detecta o Express pelo `src/app.js` (que exporta o app) e roda a API como uma função serverless. O `vercel.json` fixa a região em São Paulo (`gru1`), perto do banco no Neon (`sa-east-1`).
+
+1. Na Vercel, **Add New → Project** e importe o repositório `api-tarefas` (framework: Express, detectado automaticamente).
+2. Em **Environment Variables**, defina:
+   - `DATABASE_URL`: a mesma URL do Neon (a versão *pooled*, com `-pooler` no host)
+   - `JWT_SECRET`: um valor longo e aleatório
+   - `CORS_ORIGIN`: a URL do frontend em produção (ex.: `https://frontend-tarefas.vercel.app`)
+3. Faça o deploy e teste `GET /` (deve responder `{"status":"API rodando"}`).
+4. Migrations não rodam no deploy (assim um preview nunca altera o banco de produção). Aplique-as localmente quando houver uma nova:
+
+   ```bash
+   npm run migrate:deploy   # usa o DATABASE_URL do .env
+   ```
+
+**Limitações do serverless:** o `server.js` (com `app.listen`) só é usado localmente. O rate limit guarda os contadores em memória, então cada instância da função tem os seus e os limites ficam aproximados. Para limites exatos, use um store compartilhado (ex.: Redis da Upstash).

@@ -10,8 +10,8 @@ import tarefaRoutes from "./routes/tarefa.routes.js";
 
 const app = express();
 
-// O Railway fica atrás de um proxy: sem isso o rate limit vê o IP do proxy
-// e todos os usuários dividem o mesmo limite.
+// Em produção a API fica atrás de um proxy (Vercel): sem isso o rate limit
+// vê o IP do proxy e todos os usuários dividem o mesmo limite.
 app.set("trust proxy", 1);
 
 app.use(helmet());
