@@ -16,3 +16,6 @@ export const loginSchema = z.object({
   email,
   senha: z.string().min(1, "Senha é obrigatória").max(72, "Senha inválida"),
 });
+
+export type UsuarioInput = z.output<typeof usuarioSchema>;
+export type LoginInput = z.output<typeof loginSchema>;

@@ -1,13 +1,20 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import request from "supertest";
+import request, { type Test } from "supertest";
 import app from "../app.js";
 import { criarUsuarioComToken } from "./helpers.js";
 
-describe("Rotas /tarefas", () => {
-  let token;
+interface TarefaResposta {
+  id: number;
+  titulo: string;
+}
 
-  const autenticado = (req) => req.set("Authorization", `Bearer ${token}`);
-  const criar = (titulo) =>
+const titulos = (body: TarefaResposta[]) => body.map((t) => t.titulo);
+
+describe("Rotas /tarefas", () => {
+  let token: string;
+
+  const autenticado = (req: Test) => req.set("Authorization", `Bearer ${token}`);
+  const criar = (titulo: string) =>
     autenticado(request(app).post("/tarefas")).send({ titulo });
 
   beforeEach(async () => {
@@ -53,13 +60,14 @@ describe("Rotas /tarefas", () => {
       const resposta = await autenticado(request(app).get("/tarefas"));
 
       expect(resposta.status).toBe(200);
-      expect(resposta.body.map((t) => t.titulo)).toEqual(["primeira", "segunda"]);
+      expect(titulos(resposta.body)).toEqual(["primeira", "segunda"]);
     });
 
     it("Deve filtrar por status e paginar, informando o total", async () => {
-      const criadas = [];
-      for (const titulo of ["a", "b", "c"]) criadas.push(await criar(titulo));
-      await autenticado(request(app).put(`/tarefas/${criadas[1].body.id}`)).send({
+      await criar("a");
+      const b = await criar("b");
+      await criar("c");
+      await autenticado(request(app).put(`/tarefas/${b.body.id}`)).send({
         concluida: true,
       });
 
@@ -71,8 +79,8 @@ describe("Rotas /tarefas", () => {
       );
 
       expect(pendentes.headers["x-total-count"]).toBe("2");
-      expect(pendentes.body.map((t) => t.titulo)).toEqual(["c"]);
-      expect(concluidas.body.map((t) => t.titulo)).toEqual(["b"]);
+      expect(titulos(pendentes.body)).toEqual(["c"]);
+      expect(titulos(concluidas.body)).toEqual(["b"]);
     });
 
     it("Deve rejeitar parâmetros de listagem inválidos (400)", async () => {
@@ -140,7 +148,7 @@ describe("Rotas /tarefas", () => {
     it("Outro usuário não pode ler, editar nem apagar a tarefa (404)", async () => {
       const tarefa = await criar("tarefa privada");
       const outroToken = await criarUsuarioComToken();
-      const comOutro = (req) => req.set("Authorization", `Bearer ${outroToken}`);
+      const comOutro = (req: Test) => req.set("Authorization", `Bearer ${outroToken}`);
       const url = `/tarefas/${tarefa.body.id}`;
 
       const leitura = await comOutro(request(app).get(url));

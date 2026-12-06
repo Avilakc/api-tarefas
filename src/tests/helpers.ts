@@ -8,7 +8,7 @@ export function emailUnico(prefixo = "usuario") {
   return `${prefixo}${Date.now()}-${contador}@teste.com`;
 }
 
-export async function criarUsuarioComToken() {
+export async function criarUsuarioComToken(): Promise<string> {
   const usuario = { nome: "teste", email: emailUnico(), senha: "123456" };
   await request(app).post("/usuarios").send(usuario);
   const login = await request(app)

@@ -35,3 +35,8 @@ export const listarTarefasQuerySchema = z.object({
     .max(100, "Limite máximo é 100")
     .optional(),
 });
+
+export type TarefaInput = z.output<typeof tarefaSchema>;
+export type TarefaUpdate = z.output<typeof tarefaUpdateSchema>;
+export type IdParam = z.output<typeof idParamSchema>;
+export type ListarTarefasQuery = z.output<typeof listarTarefasQuerySchema>;
