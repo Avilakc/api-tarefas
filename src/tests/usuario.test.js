@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../app.js";
+import { emailUnico } from "./helpers.js";
 
 describe("POST /usuarios", () => {
   it("Deve criar um usuário com dados válidos", async () => {
@@ -8,7 +9,7 @@ describe("POST /usuarios", () => {
       .post("/usuarios")
       .send({
         nome: "Teste Automatizado",
-        email: `teste${Date.now()}@teste.com`,
+        email: emailUnico("teste"),
         senha: "123456",
       });
     expect(resposta.status).toBe(201);
@@ -24,7 +25,7 @@ describe("POST /usuarios", () => {
     expect(resposta.status).toBe(400);
   });
   it("Deve rejeitar o cadastro com e-mail já existente", async () => {
-    const email = `duplicado${Date.now()}@teste.com`;
+    const email = emailUnico("duplicado");
     await request(app).post("/usuarios").send({
       nome: "primeiro",
       email,

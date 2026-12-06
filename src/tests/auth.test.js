@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../app.js";
+import { emailUnico } from "./helpers.js";
 
 describe("POST /login", () => {
   it("Deve fazer login com credenciais válidas e retornar um token", async () => {
-    const email = `login${Date.now()}@teste.com`;
+    const email = emailUnico("login");
     const senha = "123456";
 
     await request(app).post("/usuarios").send({
@@ -17,7 +18,7 @@ describe("POST /login", () => {
     expect(resposta.body).toHaveProperty("token");
   });
   it("Deve rejeitar login com senha incorreta", async () => {
-    const email = `loginerrado${Date.now()}@teste.com`;
+    const email = emailUnico("loginerrado");
     await request(app).post("/usuarios").send({
       nome: `Login Errado`,
       email,
@@ -35,5 +36,15 @@ describe("POST /login", () => {
       .send({ email: "naoexiste@teste.com", senha: "123456" });
 
     expect(resposta.status).toBe(401);
+  });
+  it("Deve aceitar o email com maiúsculas e espaços", async () => {
+    const email = emailUnico("caixa");
+    await request(app).post("/usuarios").send({ nome: "Caixa", email, senha: "123456" });
+
+    const resposta = await request(app)
+      .post("/login")
+      .send({ email: `  ${email.toUpperCase()} `, senha: "123456" });
+
+    expect(resposta.status).toBe(200);
   });
 });

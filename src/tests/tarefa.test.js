@@ -1,34 +1,25 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import app from "../app.js";
+import { criarUsuarioComToken } from "./helpers.js";
 
 describe("Rotas /tarefas", () => {
   let token;
 
+  const autenticado = (req) => req.set("Authorization", `Bearer ${token}`);
+  const criar = (titulo) =>
+    autenticado(request(app).post("/tarefas")).send({ titulo });
+
   beforeEach(async () => {
-    const usuario = {
-      nome: "teste",
-      email: `tarefa${Date.now()}@teste.com`,
-      senha: "123456",
-    };
-
-    await request(app).post("/usuarios").send(usuario);
-
-    const login = await request(app).post("/login").send({
-      email: usuario.email,
-      senha: usuario.senha,
-    });
-    token = login.body.token;
+    token = await criarUsuarioComToken();
   });
 
   describe("POST /tarefas", () => {
     it("Deve criar uma tarefa autenticado (201)", async () => {
-      const resposta = await request(app)
-        .post("/tarefas")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ titulo: "minha primeira tarefa" });
+      const resposta = await criar("minha primeira tarefa");
 
       expect(resposta.status).toBe(201);
+      expect(resposta.body.titulo).toBe("minha primeira tarefa");
     });
 
     it("Deve rejeitar criação sem token (401)", async () => {
@@ -38,52 +29,102 @@ describe("Rotas /tarefas", () => {
 
       expect(resposta.status).toBe(401);
     });
+
+    it("Deve rejeitar token inválido (401)", async () => {
+      const resposta = await request(app)
+        .get("/tarefas")
+        .set("Authorization", "Bearer token-invalido");
+
+      expect(resposta.status).toBe(401);
+    });
+
+    it("Deve rejeitar título vazio (400)", async () => {
+      const resposta = await criar("   ");
+
+      expect(resposta.status).toBe(400);
+    });
   });
 
   describe("GET /tarefas", () => {
-    it("Deve listar tarefas do usuário autenticado (200)", async () => {
-      const resposta = await request(app)
-        .get("/tarefas")
-        .set("Authorization", `Bearer ${token}`);
+    it("Deve listar tarefas do usuário em ordem de criação (200)", async () => {
+      await criar("primeira");
+      await criar("segunda");
+
+      const resposta = await autenticado(request(app).get("/tarefas"));
 
       expect(resposta.status).toBe(200);
+      expect(resposta.body.map((t) => t.titulo)).toEqual(["primeira", "segunda"]);
+    });
+
+    it("Deve retornar 400 para ID inválido", async () => {
+      const resposta = await autenticado(request(app).get("/tarefas/abc"));
+
+      expect(resposta.status).toBe(400);
     });
   });
 
   describe("PUT /tarefas/:id", () => {
     it("Deve atualizar uma tarefa (200)", async () => {
-      /// ARRANGE
-      const tarefa = await request(app)
-        .post("/tarefas")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ titulo: "tarefa criada" });
+      const tarefa = await criar("tarefa criada");
 
-      const id = tarefa.body.id;
-      /// ACT
-      const resposta = await request(app)
-        .put(`/tarefas/${id}`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({ titulo: "tarefa atualizada!" });
+      const resposta = await autenticado(
+        request(app).put(`/tarefas/${tarefa.body.id}`),
+      ).send({ titulo: "tarefa atualizada!", concluida: true });
 
       expect(resposta.status).toBe(200);
+      expect(resposta.body).toMatchObject({
+        titulo: "tarefa atualizada!",
+        concluida: true,
+      });
+    });
+
+    it("Deve rejeitar body vazio (400)", async () => {
+      const tarefa = await criar("tarefa criada");
+
+      const resposta = await autenticado(
+        request(app).put(`/tarefas/${tarefa.body.id}`),
+      ).send({});
+
+      expect(resposta.status).toBe(400);
+    });
+
+    it("Deve retornar 400 para ID inválido", async () => {
+      const resposta = await autenticado(request(app).put("/tarefas/1.5")).send({
+        concluida: true,
+      });
+
+      expect(resposta.status).toBe(400);
     });
   });
 
   describe("DELETE /tarefas/:id", () => {
-    it(" deve deletar uma tarefa (204)", async () => {
-      /// ARRANGE
-      const tarefa = await request(app)
-        .post("/tarefas")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ titulo: "tarefa a ser deletada!" });
+    it("Deve deletar uma tarefa (204)", async () => {
+      const tarefa = await criar("tarefa a ser deletada!");
 
-      const id = tarefa.body.id;
-      /// ACT
-      const resposta = await request(app)
-        .delete(`/tarefas/${id}`)
-        .set("Authorization", `Bearer ${token}`);
+      const resposta = await autenticado(
+        request(app).delete(`/tarefas/${tarefa.body.id}`),
+      );
 
       expect(resposta.status).toBe(204);
+    });
+  });
+
+  describe("Isolamento entre usuários", () => {
+    it("Outro usuário não pode ler, editar nem apagar a tarefa (404)", async () => {
+      const tarefa = await criar("tarefa privada");
+      const outroToken = await criarUsuarioComToken();
+      const comOutro = (req) => req.set("Authorization", `Bearer ${outroToken}`);
+      const url = `/tarefas/${tarefa.body.id}`;
+
+      const leitura = await comOutro(request(app).get(url));
+      const edicao = await comOutro(request(app).put(url)).send({ concluida: true });
+      const remocao = await comOutro(request(app).delete(url));
+      const lista = await comOutro(request(app).get("/tarefas"));
+
+      expect(leitura.status).toBe(404);
+      expect(edicao.status).toBe(404);
+      expect(remocao.status).toBe(404);
+      expect(lista.body).toEqual([]);
     });
   });
 });
