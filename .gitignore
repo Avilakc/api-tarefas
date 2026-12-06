@@ -6,3 +6,7 @@ node_modules
 
 /src/generated/prisma
 .env.test
+# Vercel CLI
+.vercel
+.env*
+!.env.example
