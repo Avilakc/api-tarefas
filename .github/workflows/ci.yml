@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tarefas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tarefas_test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Banco efêmero do CI: os testes exigem um .env.test
+      - name: Cria .env.test
+        run: |
+          echo "DATABASE_URL=$DATABASE_URL" > .env.test
+          echo "JWT_SECRET=segredo-do-ci" >> .env.test
+
+      - run: npx prisma migrate deploy
+
+      - run: npm test
+
+      # Só "critical" bloqueia: os alertas "high" restantes estão no Prisma CLI 6
+      # (deepmerge-ts, effect) e só somem com a migração para o Prisma 7.
+      # Volte para --audit-level=high depois dessa migração.
+      - name: Auditoria de dependências
+        run: npm audit --omit=dev --audit-level=critical
