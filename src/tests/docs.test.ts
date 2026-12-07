@@ -69,4 +69,34 @@ describe("Documentação OpenAPI", () => {
     expect(resposta.headers["content-security-policy"]).toContain("default-src 'none'");
     expect(resposta.text).toMatch(/integrity="sha384-/);
   });
+
+  it("O CSP de /docs permite cada script e estilo que a página carrega", async () => {
+    const resposta = await request(servidor).get("/docs");
+    const diretivas = Object.fromEntries(
+      String(resposta.headers["content-security-policy"])
+        .split(";")
+        .map((d) => d.trim().split(/\s+/))
+        .map(([nome, ...fontes]) => [nome, fontes]),
+    ) as Record<string, string[]>;
+
+    // Mesma regra do navegador: fonte terminada em "/" vale para a pasta;
+    // sem a barra, só para aquele caminho exato
+    const permitido = (url: string, fontes: string[] = []) =>
+      fontes.some((fonte) =>
+        url.startsWith("/")
+          ? fonte === "'self'"
+          : fonte.endsWith("/")
+            ? url.startsWith(fonte)
+            : url === fonte,
+      );
+    const scripts = [...resposta.text.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]!);
+    const estilos = [...resposta.text.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(
+      (m) => m[1]!,
+    );
+
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(estilos.length).toBeGreaterThan(0);
+    for (const url of scripts) expect(permitido(url, diretivas["script-src"]), url).toBe(true);
+    for (const url of estilos) expect(permitido(url, diretivas["style-src"]), url).toBe(true);
+  });
 });
