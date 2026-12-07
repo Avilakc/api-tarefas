@@ -10,7 +10,15 @@ export async function criarUsuario(req: Request, res: Response) {
 
   try {
     const usuario = await prisma.usuario.create({
-      data: { nome, email, senha: senhaCriptografada },
+      data: {
+        nome,
+        email,
+        senha: senhaCriptografada,
+        // Toda conta começa com um projeto próprio, pronto para usar
+        participacoes: {
+          create: { papel: "DONO", projeto: { create: { nome: "Pessoal" } } },
+        },
+      },
     });
 
     res

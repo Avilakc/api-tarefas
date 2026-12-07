@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../app.js";
-import { emailUnico } from "./helpers.js";
+import { criarUsuario, emailUnico } from "./helpers.js";
 
 describe("POST /usuarios", () => {
   it("Deve criar um usuário com dados válidos", async () => {
@@ -15,6 +15,15 @@ describe("POST /usuarios", () => {
     expect(resposta.status).toBe(201);
     expect(resposta.body).toHaveProperty("id");
     expect(resposta.body.nome).toBe("Teste Automatizado");
+  });
+  it("Cria junto um projeto Pessoal do qual o usuário é dono", async () => {
+    const usuario = await criarUsuario();
+
+    const resposta = await usuario.como(request(app).get("/projetos"));
+
+    expect(resposta.body).toEqual([
+      expect.objectContaining({ nome: "Pessoal", meuPapel: "DONO", totalMembros: 1 }),
+    ]);
   });
   it("Deve retornar um erro de e-mail inválido", async () => {
     const resposta = await request(app).post("/usuarios").send({
