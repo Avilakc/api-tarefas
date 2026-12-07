@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import "./types/express.js";
 import { env } from "./config/env.js";
+import { autenticar } from "./middlewares/autenticar.js";
 import { rotaNaoEncontrada, tratarErros } from "./middlewares/erros.js";
 import usuarioRoutes from "./routes/usuario.routes.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -56,6 +57,9 @@ app.get("/", (req, res) => {
 
 app.use(usuarioRoutes);
 app.use(authRoutes);
+// Daqui em diante tudo exige login (cadastro e login ficam acima)
+app.use(["/projetos", "/tarefas", "/convites"], autenticar);
+
 app.use(tarefaRoutes);
 app.use(projetoRoutes);
 app.use(membroRoutes);

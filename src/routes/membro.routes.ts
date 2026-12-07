@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { autenticar } from "../middlewares/autenticar.js";
 import { validar } from "../middlewares/validar.js";
 import { exigirPapel } from "../middlewares/exigirPapel.js";
 import { projetoParamsSchema } from "../schemas/projeto.schema.js";
@@ -33,7 +32,6 @@ const projeto = validar(projetoParamsSchema, "params");
 const membro = validar(membroParamsSchema, "params");
 const convite = validar(conviteParamsSchema, "params");
 
-router.use(["/projetos", "/convites"], autenticar);
 
 // Membros
 router.get("/projetos/:projetoId/membros", projeto, exigirPapel("LEITOR"), listarMembros);
