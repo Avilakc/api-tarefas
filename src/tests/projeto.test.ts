@@ -1,15 +1,19 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import type { Papel } from "@prisma/client";
-import app from "../app.js";
 import { prisma } from "../lib/prisma.js";
-import { adicionarMembro, criarUsuario, type UsuarioDeTeste } from "./helpers.js";
+import {
+  adicionarMembro,
+  criarUsuario,
+  servidor,
+  type UsuarioDeTeste,
+} from "./helpers.js";
 
 describe("Rotas /projetos", () => {
   let dono: UsuarioDeTeste;
 
   const criarProjeto = (usuario: UsuarioDeTeste, body: object) =>
-    usuario.como(request(app).post("/projetos")).send(body);
+    usuario.como(request(servidor).post("/projetos")).send(body);
 
   beforeEach(async () => {
     dono = await criarUsuario();
@@ -41,7 +45,7 @@ describe("Rotas /projetos", () => {
     });
 
     it("Exige autenticação (401)", async () => {
-      const resposta = await request(app).post("/projetos").send({ nome: "x" });
+      const resposta = await request(servidor).post("/projetos").send({ nome: "x" });
 
       expect(resposta.status).toBe(401);
     });
@@ -55,7 +59,7 @@ describe("Rotas /projetos", () => {
       await criarProjeto(outro, { nome: "Privado do outro" });
       await adicionarMembro(alheio.body.id, dono.id, "LEITOR");
 
-      const resposta = await dono.como(request(app).get("/projetos"));
+      const resposta = await dono.como(request(servidor).get("/projetos"));
 
       expect(resposta.status).toBe(200);
       expect(
@@ -91,11 +95,11 @@ describe("Rotas /projetos", () => {
     });
 
     const acoes = {
-      ver: (u: UsuarioDeTeste) => u.como(request(app).get(`/projetos/${projetoId}`)),
+      ver: (u: UsuarioDeTeste) => u.como(request(servidor).get(`/projetos/${projetoId}`)),
       editar: (u: UsuarioDeTeste) =>
-        u.como(request(app).patch(`/projetos/${projetoId}`)).send({ nome: "Novo" }),
+        u.como(request(servidor).patch(`/projetos/${projetoId}`)).send({ nome: "Novo" }),
       excluir: (u: UsuarioDeTeste) =>
-        u.como(request(app).delete(`/projetos/${projetoId}`)),
+        u.como(request(servidor).delete(`/projetos/${projetoId}`)),
     };
 
     // Quem não é membro recebe 404 para não descobrir que o projeto existe
@@ -130,7 +134,7 @@ describe("Rotas /projetos", () => {
       const { body } = await criarProjeto(dono, { nome: "A", descricao: "x" });
 
       const resposta = await dono
-        .como(request(app).patch(`/projetos/${body.id}`))
+        .como(request(servidor).patch(`/projetos/${body.id}`))
         .send({ nome: "B", descricao: null });
 
       expect(resposta.status).toBe(200);
@@ -141,7 +145,7 @@ describe("Rotas /projetos", () => {
       const { body } = await criarProjeto(dono, { nome: "A" });
 
       const resposta = await dono
-        .como(request(app).patch(`/projetos/${body.id}`))
+        .como(request(servidor).patch(`/projetos/${body.id}`))
         .send({});
 
       expect(resposta.status).toBe(400);
@@ -155,7 +159,7 @@ describe("Rotas /projetos", () => {
         data: { titulo: "t", projetoId: body.id, criadorId: dono.id },
       });
 
-      await dono.como(request(app).delete(`/projetos/${body.id}`));
+      await dono.como(request(servidor).delete(`/projetos/${body.id}`));
 
       expect(await prisma.membro.count({ where: { projetoId: body.id } })).toBe(0);
       expect(await prisma.tarefa.count({ where: { projetoId: body.id } })).toBe(0);
@@ -163,13 +167,13 @@ describe("Rotas /projetos", () => {
   });
 
   it("Retorna 400 para ID de projeto inválido", async () => {
-    const resposta = await dono.como(request(app).get("/projetos/abc"));
+    const resposta = await dono.como(request(servidor).get("/projetos/abc"));
 
     expect(resposta.status).toBe(400);
   });
 
   it("Retorna 404 para projeto inexistente", async () => {
-    const resposta = await dono.como(request(app).get("/projetos/999999"));
+    const resposta = await dono.como(request(servidor).get("/projetos/999999"));
 
     expect(resposta.status).toBe(404);
   });

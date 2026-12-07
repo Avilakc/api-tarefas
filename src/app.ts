@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.routes.js";
 import tarefaRoutes from "./routes/tarefa.routes.js";
 import projetoRoutes from "./routes/projeto.routes.js";
 import membroRoutes from "./routes/membro.routes.js";
+import docsRoutes from "./docs/docs.routes.js";
 
 const app = express();
 
@@ -52,9 +53,10 @@ app.use("/usuarios", limiterAuth);
 app.use(express.json());
 
 app.get("/", (req, res) => {
-  res.json({ status: "API rodando" });
+  res.json({ status: "API rodando", docs: "/docs" });
 });
 
+app.use(docsRoutes);
 app.use(usuarioRoutes);
 app.use(authRoutes);
 // Daqui em diante tudo exige login (cadastro e login ficam acima)

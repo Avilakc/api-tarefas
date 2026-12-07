@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
-import app from "../app.js";
 import { prisma } from "../lib/prisma.js";
-import { adicionarMembro, criarUsuario, type UsuarioDeTeste } from "./helpers.js";
+import {
+  adicionarMembro,
+  criarUsuario,
+  servidor,
+  type UsuarioDeTeste,
+} from "./helpers.js";
 
 describe("Membros do projeto", () => {
   let dono: UsuarioDeTeste;
@@ -25,7 +29,7 @@ describe("Membros do projeto", () => {
       criarUsuario(),
     ]);
     const projeto = await dono
-      .como(request(app).post("/projetos"))
+      .como(request(servidor).post("/projetos"))
       .send({ nome: "Equipe" });
     projetoId = projeto.body.id;
     await adicionarMembro(projetoId, editor.id, "EDITOR");
@@ -34,7 +38,7 @@ describe("Membros do projeto", () => {
 
   describe("GET /projetos/:projetoId/membros", () => {
     it("Lista os membros com o dono primeiro", async () => {
-      const resposta = await leitor.como(request(app).get(url("/membros")));
+      const resposta = await leitor.como(request(servidor).get(url("/membros")));
 
       expect(resposta.status).toBe(200);
       expect(
@@ -54,7 +58,7 @@ describe("Membros do projeto", () => {
   describe("PATCH /projetos/:projetoId/membros/:usuarioId", () => {
     it("O dono muda o papel de um membro", async () => {
       const resposta = await dono
-        .como(request(app).patch(url(`/membros/${leitor.id}`)))
+        .como(request(servidor).patch(url(`/membros/${leitor.id}`)))
         .send({ papel: "EDITOR" });
 
       expect(resposta.status).toBe(200);
@@ -63,7 +67,7 @@ describe("Membros do projeto", () => {
 
     it("Não promove ninguém a DONO por aqui (400)", async () => {
       const resposta = await dono
-        .como(request(app).patch(url(`/membros/${editor.id}`)))
+        .como(request(servidor).patch(url(`/membros/${editor.id}`)))
         .send({ papel: "DONO" });
 
       expect(resposta.status).toBe(400);
@@ -71,7 +75,7 @@ describe("Membros do projeto", () => {
 
     it("O dono não muda o próprio papel (409)", async () => {
       const resposta = await dono
-        .como(request(app).patch(url(`/membros/${dono.id}`)))
+        .como(request(servidor).patch(url(`/membros/${dono.id}`)))
         .send({ papel: "LEITOR" });
 
       expect(resposta.status).toBe(409);
@@ -79,7 +83,7 @@ describe("Membros do projeto", () => {
 
     it("Editor não muda papéis (403)", async () => {
       const resposta = await editor
-        .como(request(app).patch(url(`/membros/${leitor.id}`)))
+        .como(request(servidor).patch(url(`/membros/${leitor.id}`)))
         .send({ papel: "EDITOR" });
 
       expect(resposta.status).toBe(403);
@@ -89,7 +93,7 @@ describe("Membros do projeto", () => {
       const estranho = await criarUsuario();
 
       const resposta = await dono
-        .como(request(app).patch(url(`/membros/${estranho.id}`)))
+        .como(request(servidor).patch(url(`/membros/${estranho.id}`)))
         .send({ papel: "EDITOR" });
 
       expect(resposta.status).toBe(404);
@@ -103,7 +107,7 @@ describe("Membros do projeto", () => {
       });
 
       const resposta = await dono.como(
-        request(app).delete(url(`/membros/${editor.id}`)),
+        request(servidor).delete(url(`/membros/${editor.id}`)),
       );
 
       expect(resposta.status).toBe(204);
@@ -114,7 +118,7 @@ describe("Membros do projeto", () => {
 
     it("Qualquer membro pode sair do projeto", async () => {
       const resposta = await leitor.como(
-        request(app).delete(url(`/membros/${leitor.id}`)),
+        request(servidor).delete(url(`/membros/${leitor.id}`)),
       );
 
       expect(resposta.status).toBe(204);
@@ -123,7 +127,7 @@ describe("Membros do projeto", () => {
 
     it("O dono não pode sair sem transferir (409)", async () => {
       const resposta = await dono.como(
-        request(app).delete(url(`/membros/${dono.id}`)),
+        request(servidor).delete(url(`/membros/${dono.id}`)),
       );
 
       expect(resposta.status).toBe(409);
@@ -131,7 +135,7 @@ describe("Membros do projeto", () => {
 
     it("Editor não remove outros membros (403)", async () => {
       const resposta = await editor.como(
-        request(app).delete(url(`/membros/${leitor.id}`)),
+        request(servidor).delete(url(`/membros/${leitor.id}`)),
       );
 
       expect(resposta.status).toBe(403);
@@ -142,7 +146,7 @@ describe("Membros do projeto", () => {
   describe("POST /projetos/:projetoId/transferir", () => {
     it("Passa a posse e o antigo dono vira editor", async () => {
       const resposta = await dono
-        .como(request(app).post(url("/transferir")))
+        .como(request(servidor).post(url("/transferir")))
         .send({ usuarioId: leitor.id });
 
       expect(resposta.status).toBe(204);
@@ -155,7 +159,7 @@ describe("Membros do projeto", () => {
       const estranho = await criarUsuario();
 
       const resposta = await dono
-        .como(request(app).post(url("/transferir")))
+        .como(request(servidor).post(url("/transferir")))
         .send({ usuarioId: estranho.id });
 
       expect(resposta.status).toBe(404);
@@ -164,7 +168,7 @@ describe("Membros do projeto", () => {
 
     it("Só o dono transfere (403)", async () => {
       const resposta = await editor
-        .como(request(app).post(url("/transferir")))
+        .como(request(servidor).post(url("/transferir")))
         .send({ usuarioId: editor.id });
 
       expect(resposta.status).toBe(403);
