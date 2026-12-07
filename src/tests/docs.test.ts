@@ -40,6 +40,21 @@ describe("Documentação OpenAPI", () => {
     expect(documentadas).toEqual(implementadas);
   });
 
+  it("Segue as regras de lint do padrão OpenAPI", () => {
+    const operacoes = Object.values(especificacao.paths ?? {}).flatMap((caminho) =>
+      Object.values(caminho ?? {}),
+    ) as { operationId?: string; security?: unknown[] }[];
+    const ids = operacoes.map((op) => op.operationId);
+
+    expect(especificacao.servers?.length).toBeGreaterThan(0);
+    expect(especificacao.info.license?.name).toBeTruthy();
+    expect(especificacao.tags?.every((tag) => tag.description)).toBe(true);
+    // Toda operação tem nome único e segurança explícita ([] = rota pública)
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(operacoes.every((op) => Array.isArray(op.security))).toBe(true);
+  });
+
   it("Serve a especificação em /openapi.json", async () => {
     const resposta = await request(servidor).get("/openapi.json");
 

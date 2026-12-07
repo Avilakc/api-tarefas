@@ -172,7 +172,9 @@ registry.registerPath({
   method: "post",
   path: "/usuarios",
   tags: ["Autenticação"],
+  operationId: "criarUsuario",
   summary: "Cadastra um usuário",
+  security: [], // rota pública
   description:
     'A conta já nasce com um projeto "Pessoal". Email repetido devolve a mesma mensagem genérica de qualquer erro, para não revelar quais emails têm conta.',
   request: corpo(usuarioSchema),
@@ -183,7 +185,9 @@ registry.registerPath({
   method: "post",
   path: "/login",
   tags: ["Autenticação"],
+  operationId: "login",
   summary: "Faz login e devolve um JWT",
+  security: [], // rota pública
   request: corpo(loginSchema),
   responses: {
     200: json(z.object({ token: z.string() }), "Login feito"),
@@ -200,6 +204,7 @@ rota({
   method: "get",
   path: "/projetos",
   tags: ["Projetos"],
+  operationId: "listarProjetos",
   summary: "Lista os projetos de que o usuário é membro",
   responses: { 200: json(z.array(Projeto), "Projetos"), ...comErros(401) },
 });
@@ -208,6 +213,7 @@ rota({
   method: "post",
   path: "/projetos",
   tags: ["Projetos"],
+  operationId: "criarProjeto",
   summary: "Cria um projeto (quem cria vira DONO)",
   request: corpo(projetoSchema),
   responses: { 201: json(Projeto, "Projeto criado"), ...comErros(400, 401) },
@@ -217,6 +223,7 @@ rota({
   method: "get",
   path: P,
   tags: ["Projetos"],
+  operationId: "buscarProjeto",
   summary: "Detalhes do projeto · LEITOR+",
   request: { params: projetoParamsSchema },
   responses: { 200: json(Projeto, "Projeto"), ...comErros(400, 401, 404) },
@@ -226,6 +233,7 @@ rota({
   method: "patch",
   path: P,
   tags: ["Projetos"],
+  operationId: "atualizarProjeto",
   summary: "Atualiza o projeto · DONO",
   description: "`descricao: null` remove a descrição.",
   request: { params: projetoParamsSchema, ...corpo(projetoUpdateSchema) },
@@ -239,6 +247,7 @@ rota({
   method: "delete",
   path: P,
   tags: ["Projetos"],
+  operationId: "deletarProjeto",
   summary: "Exclui o projeto com membros, tarefas e convites · DONO",
   request: { params: projetoParamsSchema },
   responses: { 204: semConteudo, ...comErros(400, 401, 403, 404) },
@@ -250,6 +259,7 @@ rota({
   method: "get",
   path: `${P}/membros`,
   tags: ["Membros"],
+  operationId: "listarMembros",
   summary: "Lista os membros (dono primeiro) · LEITOR+",
   request: { params: projetoParamsSchema },
   responses: { 200: json(z.array(Membro), "Membros"), ...comErros(400, 401, 404) },
@@ -259,6 +269,7 @@ rota({
   method: "patch",
   path: `${P}/membros/{usuarioId}`,
   tags: ["Membros"],
+  operationId: "alterarPapel",
   summary: "Muda o papel de um membro · DONO",
   description: "Só EDITOR ou LEITOR: a posse muda por transferência.",
   request: { params: membroParamsSchema, ...corpo(alterarPapelSchema) },
@@ -272,6 +283,7 @@ rota({
   method: "delete",
   path: `${P}/membros/{usuarioId}`,
   tags: ["Membros"],
+  operationId: "removerMembro",
   summary: "Remove um membro (DONO) ou sai do projeto (o próprio membro)",
   description:
     "O DONO não pode sair sem transferir a posse (409). Quem sai deixa de ser responsável pelas tarefas do projeto.",
@@ -283,6 +295,7 @@ rota({
   method: "post",
   path: `${P}/transferir`,
   tags: ["Membros"],
+  operationId: "transferirPosse",
   summary: "Transfere a posse para outro membro · DONO",
   description: "O novo dono assume e o antigo continua como EDITOR.",
   request: { params: projetoParamsSchema, ...corpo(transferirSchema) },
@@ -295,6 +308,7 @@ rota({
   method: "post",
   path: `${P}/convites`,
   tags: ["Convites"],
+  operationId: "criarConvite",
   summary: "Gera um link de convite de uso único (7 dias) · DONO",
   request: { params: projetoParamsSchema, ...corpo(criarConviteSchema) },
   responses: {
@@ -307,6 +321,7 @@ rota({
   method: "get",
   path: `${P}/convites`,
   tags: ["Convites"],
+  operationId: "listarConvites",
   summary: "Lista os convites pendentes · DONO",
   request: { params: projetoParamsSchema },
   responses: {
@@ -319,6 +334,7 @@ rota({
   method: "delete",
   path: `${P}/convites/{conviteId}`,
   tags: ["Convites"],
+  operationId: "revogarConvite",
   summary: "Revoga um convite · DONO",
   request: { params: conviteParamsSchema },
   responses: { 204: semConteudo, ...comErros(400, 401, 403, 404) },
@@ -328,6 +344,7 @@ rota({
   method: "post",
   path: "/convites/consultar",
   tags: ["Convites"],
+  operationId: "consultarConvite",
   summary: "Mostra para qual projeto e papel o convite leva",
   description: "O token vai no corpo, não na URL, para não ficar em logs de acesso.",
   request: corpo(tokenSchema),
@@ -350,6 +367,7 @@ rota({
   method: "post",
   path: "/convites/aceitar",
   tags: ["Convites"],
+  operationId: "aceitarConvite",
   summary: "Aceita o convite e entra no projeto",
   request: corpo(tokenSchema),
   responses: {
@@ -366,6 +384,7 @@ rota({
   method: "get",
   path: "/tarefas",
   tags: ["Tarefas"],
+  operationId: "minhasTarefas",
   summary: "Minhas tarefas: atribuídas a mim em todos os projetos",
   request: { query: minhasTarefasQuerySchema },
   responses: {
@@ -378,6 +397,7 @@ rota({
   method: "get",
   path: `${P}/tarefas`,
   tags: ["Tarefas"],
+  operationId: "listarTarefas",
   summary: "Lista as tarefas do projeto · LEITOR+",
   description: "`responsavel` aceita `eu`, `ninguem` ou o ID de um membro.",
   request: { params: projetoParamsSchema, query: listarTarefasQuerySchema },
@@ -391,6 +411,7 @@ rota({
   method: "post",
   path: `${P}/tarefas`,
   tags: ["Tarefas"],
+  operationId: "criarTarefa",
   summary: "Cria uma tarefa · EDITOR+",
   description: "O responsável, se informado, precisa ser membro do projeto.",
   request: { params: projetoParamsSchema, ...corpo(tarefaSchema) },
@@ -401,6 +422,7 @@ rota({
   method: "get",
   path: `${P}/tarefas/{tarefaId}`,
   tags: ["Tarefas"],
+  operationId: "buscarTarefa",
   summary: "Detalhes da tarefa · LEITOR+",
   request: { params: tarefaParamsSchema },
   responses: { 200: json(Tarefa, "Tarefa"), ...comErros(400, 401, 404) },
@@ -410,6 +432,7 @@ rota({
   method: "patch",
   path: `${P}/tarefas/{tarefaId}`,
   tags: ["Tarefas"],
+  operationId: "atualizarTarefa",
   summary: "Atualiza a tarefa · EDITOR+",
   description: "`responsavelId: null` remove o responsável.",
   request: { params: tarefaParamsSchema, ...corpo(tarefaUpdateSchema) },
@@ -423,6 +446,7 @@ rota({
   method: "delete",
   path: `${P}/tarefas/{tarefaId}`,
   tags: ["Tarefas"],
+  operationId: "deletarTarefa",
   summary: "Exclui a tarefa · EDITOR+",
   request: { params: tarefaParamsSchema },
   responses: { 204: semConteudo, ...comErros(400, 401, 403, 404) },
@@ -434,9 +458,12 @@ export const especificacao = new OpenApiGeneratorV3(
   registry.definitions,
 ).generateDocument({
   openapi: "3.0.3",
+  // Relativo: vale para a API local e para a de produção
+  servers: [{ url: "/", description: "Esta API" }],
   info: {
     title: "API Tarefas",
     version: "2.0.0",
+    license: { name: "ISC", url: "https://opensource.org/license/isc-license-txt" },
     description:
       "Tarefas colaborativas em projetos, com membros, papéis (DONO, EDITOR, LEITOR) e convites por link.\n\n" +
       "**Como testar:** cadastre-se em `POST /usuarios`, faça login em `POST /login`, " +
@@ -445,10 +472,10 @@ export const especificacao = new OpenApiGeneratorV3(
       "membro sem o papel necessário recebe **403**.",
   },
   tags: [
-    { name: "Autenticação" },
-    { name: "Projetos" },
-    { name: "Membros" },
-    { name: "Convites" },
-    { name: "Tarefas" },
+    { name: "Autenticação", description: "Cadastro e login (rotas públicas)" },
+    { name: "Projetos", description: "Projetos de que o usuário participa" },
+    { name: "Membros", description: "Quem participa de cada projeto e com qual papel" },
+    { name: "Convites", description: "Links de uso único para entrar num projeto" },
+    { name: "Tarefas", description: "Tarefas dos projetos e as atribuídas a mim" },
   ],
 });
