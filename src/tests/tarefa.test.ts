@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import type { Papel } from "@prisma/client";
-import app from "../app.js";
-import { adicionarMembro, criarUsuario, type UsuarioDeTeste } from "./helpers.js";
+import {
+  adicionarMembro,
+  criarUsuario,
+  servidor,
+  type UsuarioDeTeste,
+} from "./helpers.js";
 
 interface TarefaResposta {
   id: number;
@@ -21,16 +25,16 @@ describe("Tarefas dos projetos", () => {
 
   const base = () => `/projetos/${projetoId}/tarefas`;
   const criar = (titulo: string, extra: object = {}, usuario = dono) =>
-    usuario.como(request(app).post(base())).send({ titulo, ...extra });
+    usuario.como(request(servidor).post(base())).send({ titulo, ...extra });
   const listar = (query = "", usuario = dono) =>
-    usuario.como(request(app).get(`${base()}${query}`));
+    usuario.como(request(servidor).get(`${base()}${query}`));
   const editar = (id: number, body: object, usuario = dono) =>
-    usuario.como(request(app).patch(`${base()}/${id}`)).send(body);
+    usuario.como(request(servidor).patch(`${base()}/${id}`)).send(body);
 
   beforeEach(async () => {
     dono = await criarUsuario();
     const projeto = await dono
-      .como(request(app).post("/projetos"))
+      .como(request(servidor).post("/projetos"))
       .send({ nome: "Projeto de tarefas" });
     projetoId = projeto.body.id;
   });
@@ -90,10 +94,10 @@ describe("Tarefas dos projetos", () => {
     it("Busca, atualiza e apaga uma tarefa", async () => {
       const { body } = await criar("tarefa");
 
-      const busca = await dono.como(request(app).get(`${base()}/${body.id}`));
+      const busca = await dono.como(request(servidor).get(`${base()}/${body.id}`));
       const edicao = await editar(body.id, { titulo: "editada", concluida: true });
-      const remocao = await dono.como(request(app).delete(`${base()}/${body.id}`));
-      const depois = await dono.como(request(app).get(`${base()}/${body.id}`));
+      const remocao = await dono.como(request(servidor).delete(`${base()}/${body.id}`));
+      const depois = await dono.como(request(servidor).get(`${base()}/${body.id}`));
 
       expect(busca.body.titulo).toBe("tarefa");
       expect(edicao.body).toMatchObject({ titulo: "editada", concluida: true });
@@ -110,23 +114,23 @@ describe("Tarefas dos projetos", () => {
     });
 
     it("Retorna 400 para ID de tarefa inválido", async () => {
-      const resposta = await dono.como(request(app).get(`${base()}/1.5`));
+      const resposta = await dono.como(request(servidor).get(`${base()}/1.5`));
 
       expect(resposta.status).toBe(400);
     });
 
     it("Não acessa tarefa de outro projeto pelo ID (404)", async () => {
       const outroProjeto = await dono
-        .como(request(app).post("/projetos"))
+        .como(request(servidor).post("/projetos"))
         .send({ nome: "Outro" });
       const deOutro = await dono
-        .como(request(app).post(`/projetos/${outroProjeto.body.id}/tarefas`))
+        .como(request(servidor).post(`/projetos/${outroProjeto.body.id}/tarefas`))
         .send({ titulo: "de outro projeto" });
 
       const url = `${base()}/${deOutro.body.id}`;
-      const leitura = await dono.como(request(app).get(url));
+      const leitura = await dono.como(request(servidor).get(url));
       const edicao = await editar(deOutro.body.id, { concluida: true });
-      const remocao = await dono.como(request(app).delete(url));
+      const remocao = await dono.como(request(servidor).delete(url));
 
       expect([leitura.status, edicao.status, remocao.status]).toEqual([404, 404, 404]);
     });
@@ -154,7 +158,7 @@ describe("Tarefas dos projetos", () => {
       criar: (u: UsuarioDeTeste) => criar("nova", {}, u),
       editar: (u: UsuarioDeTeste) => editar(tarefaId, { concluida: true }, u),
       apagar: (u: UsuarioDeTeste) =>
-        u.como(request(app).delete(`${base()}/${tarefaId}`)),
+        u.como(request(servidor).delete(`${base()}/${tarefaId}`)),
     };
 
     it.each([
@@ -234,16 +238,16 @@ describe("Tarefas dos projetos", () => {
     it("Junta as tarefas atribuídas a mim em todos os projetos", async () => {
       const outroDono = await criarUsuario();
       const outroProjeto = await outroDono
-        .como(request(app).post("/projetos"))
+        .como(request(servidor).post("/projetos"))
         .send({ nome: "Do outro" });
       await adicionarMembro(outroProjeto.body.id, dono.id, "EDITOR");
       await criar("minha aqui", { responsavelId: dono.id });
       await criar("de ninguém");
       await outroDono
-        .como(request(app).post(`/projetos/${outroProjeto.body.id}/tarefas`))
+        .como(request(servidor).post(`/projetos/${outroProjeto.body.id}/tarefas`))
         .send({ titulo: "minha lá", responsavelId: dono.id });
 
-      const resposta = await dono.como(request(app).get("/tarefas"));
+      const resposta = await dono.como(request(servidor).get("/tarefas"));
 
       expect(resposta.status).toBe(200);
       expect(resposta.headers["x-total-count"]).toBe("2");
@@ -256,8 +260,8 @@ describe("Tarefas dos projetos", () => {
     });
 
     it("Exige autenticação (401)", async () => {
-      const semToken = await request(app).get("/tarefas");
-      const tokenInvalido = await request(app)
+      const semToken = await request(servidor).get("/tarefas");
+      const tokenInvalido = await request(servidor)
         .get("/tarefas")
         .set("Authorization", "Bearer token-invalido");
 
@@ -267,7 +271,7 @@ describe("Tarefas dos projetos", () => {
   });
 
   it("As rotas antigas /tarefas/:id não existem mais (404)", async () => {
-    const resposta = await dono.como(request(app).get("/tarefas/1"));
+    const resposta = await dono.como(request(servidor).get("/tarefas/1"));
 
     expect(resposta.status).toBe(404);
   });
