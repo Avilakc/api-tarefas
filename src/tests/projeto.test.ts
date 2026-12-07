@@ -59,10 +59,16 @@ describe("Rotas /projetos", () => {
 
       expect(resposta.status).toBe(200);
       expect(
-        resposta.body.map((p: { id: number; meuPapel: Papel }) => [p.id, p.meuPapel]),
+        resposta.body.map((p: { nome: string; meuPapel: Papel }) => [p.nome, p.meuPapel]),
       ).toEqual([
-        [meu.body.id, "DONO"],
-        [alheio.body.id, "LEITOR"],
+        ["Pessoal", "DONO"],
+        ["Meu", "DONO"],
+        ["Alheio", "LEITOR"],
+      ]);
+      expect(resposta.body.map((p: { id: number }) => p.id)).toEqual([
+        expect.any(Number),
+        meu.body.id,
+        alheio.body.id,
       ]);
     });
   });

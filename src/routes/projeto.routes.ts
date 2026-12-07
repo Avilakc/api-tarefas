@@ -1,6 +1,5 @@
 import { Router } from "express";
 import type { Papel } from "@prisma/client";
-import { autenticar } from "../middlewares/autenticar.js";
 import { validar } from "../middlewares/validar.js";
 import { exigirPapel } from "../middlewares/exigirPapel.js";
 import {
@@ -24,7 +23,6 @@ const noProjeto = (papel: Papel) => [
   exigirPapel(papel),
 ];
 
-router.use("/projetos", autenticar);
 
 router.get("/projetos", listarProjetos);
 router.post("/projetos", validar(projetoSchema), criarProjeto);

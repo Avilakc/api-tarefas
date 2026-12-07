@@ -1,9 +1,11 @@
 import { Router } from "express";
-import { autenticar } from "../middlewares/autenticar.js";
 import { validar } from "../middlewares/validar.js";
+import { exigirPapel } from "../middlewares/exigirPapel.js";
+import { projetoParamsSchema } from "../schemas/projeto.schema.js";
 import {
-  idParamSchema,
   listarTarefasQuerySchema,
+  minhasTarefasQuerySchema,
+  tarefaParamsSchema,
   tarefaSchema,
   tarefaUpdateSchema,
 } from "../schemas/tarefa.schema.js";
@@ -13,17 +15,46 @@ import {
   criarTarefa,
   atualizarTarefa,
   deletarTarefa,
+  minhasTarefas,
 } from "../controllers/tarefa.controller.js";
 
 const router = Router();
-const validarId = validar(idParamSchema, "params");
 
-router.use("/tarefas", autenticar);
+const projeto = validar(projetoParamsSchema, "params");
+const tarefa = validar(tarefaParamsSchema, "params");
 
-router.get("/tarefas", validar(listarTarefasQuerySchema, "query"), listarTarefas);
-router.get("/tarefas/:id", validarId, buscarTarefa);
-router.post("/tarefas", validar(tarefaSchema), criarTarefa);
-router.put("/tarefas/:id", validarId, validar(tarefaUpdateSchema), atualizarTarefa);
-router.delete("/tarefas/:id", validarId, deletarTarefa);
+
+// "Minhas tarefas": atribuídas a mim em todos os projetos
+router.get("/tarefas", validar(minhasTarefasQuerySchema, "query"), minhasTarefas);
+
+// Ler: qualquer membro. Criar, editar e apagar: EDITOR ou DONO
+router.get(
+  "/projetos/:projetoId/tarefas",
+  projeto,
+  exigirPapel("LEITOR"),
+  validar(listarTarefasQuerySchema, "query"),
+  listarTarefas,
+);
+router.get("/projetos/:projetoId/tarefas/:tarefaId", tarefa, exigirPapel("LEITOR"), buscarTarefa);
+router.post(
+  "/projetos/:projetoId/tarefas",
+  projeto,
+  exigirPapel("EDITOR"),
+  validar(tarefaSchema),
+  criarTarefa,
+);
+router.patch(
+  "/projetos/:projetoId/tarefas/:tarefaId",
+  tarefa,
+  exigirPapel("EDITOR"),
+  validar(tarefaUpdateSchema),
+  atualizarTarefa,
+);
+router.delete(
+  "/projetos/:projetoId/tarefas/:tarefaId",
+  tarefa,
+  exigirPapel("EDITOR"),
+  deletarTarefa,
+);
 
 export default router;
