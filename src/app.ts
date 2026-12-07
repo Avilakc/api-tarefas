@@ -9,6 +9,7 @@ import usuarioRoutes from "./routes/usuario.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import tarefaRoutes from "./routes/tarefa.routes.js";
 import projetoRoutes from "./routes/projeto.routes.js";
+import membroRoutes from "./routes/membro.routes.js";
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.use(usuarioRoutes);
 app.use(authRoutes);
 app.use(tarefaRoutes);
 app.use(projetoRoutes);
+app.use(membroRoutes);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
