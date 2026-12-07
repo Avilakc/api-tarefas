@@ -9,23 +9,89 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Papel do usuário dentro de um projeto
+enum Papel {
+  DONO
+  EDITOR
+  LEITOR
+}
+
 model Usuario {
   id       Int      @id @default(autoincrement())
   nome     String
   email    String   @unique
   senha    String
   criadoEm DateTime @default(now())
+
+  participacoes      Membro[]
+  tarefasCriadas     Tarefa[]  @relation("TarefaCriador")
+  tarefasResponsavel Tarefa[]  @relation("TarefaResponsavel")
+  convitesCriados    Convite[] @relation("ConviteCriador")
+  convitesUsados     Convite[] @relation("ConviteUsado")
+}
+
+model Projeto {
+  id           Int      @id @default(autoincrement())
+  nome         String
+  descricao    String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @default(now()) @updatedAt
+
+  membros  Membro[]
   tarefas  Tarefa[]
+  convites Convite[]
+}
+
+/// Vínculo N:N entre usuário e projeto, com o papel dele no projeto
+model Membro {
+  projetoId Int
+  usuarioId Int
+  papel     Papel
+  entrouEm  DateTime @default(now())
+
+  projeto Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@id([projetoId, usuarioId])
+  @@index([usuarioId])
 }
 
 model Tarefa {
-  id           Int      @id @default(autoincrement())
-  titulo       String
-  concluida    Boolean  @default(false)
-  criadaEm     DateTime @default(now())
-  atualizadaEm DateTime @default(now()) @updatedAt
-  usuarioId    Int
-  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  id            Int      @id @default(autoincrement())
+  titulo        String
+  concluida     Boolean  @default(false)
+  criadaEm      DateTime @default(now())
+  atualizadaEm  DateTime @default(now()) @updatedAt
+  projetoId     Int
+  /// Opcional: a tarefa continua no projeto se a conta de quem criou for apagada
+  criadorId     Int?
+  /// Deve ser membro do projeto (garantido pela aplicação)
+  responsavelId Int?
 
-  @@index([usuarioId])
+  projeto     Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  criador     Usuario? @relation("TarefaCriador", fields: [criadorId], references: [id], onDelete: SetNull)
+  responsavel Usuario? @relation("TarefaResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+
+  @@index([projetoId])
+  @@index([responsavelId])
+  @@index([criadorId])
+}
+
+/// Link de convite de uso único. Só o hash SHA-256 do token é salvo.
+model Convite {
+  id          Int       @id @default(autoincrement())
+  tokenHash   String    @unique
+  papel       Papel
+  expiraEm    DateTime
+  criadoEm    DateTime  @default(now())
+  usadoEm     DateTime?
+  projetoId   Int
+  criadoPorId Int?
+  usadoPorId  Int?
+
+  projeto   Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  criadoPor Usuario? @relation("ConviteCriador", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  usadoPor  Usuario? @relation("ConviteUsado", fields: [usadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([projetoId])
 }
