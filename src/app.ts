@@ -8,6 +8,7 @@ import { rotaNaoEncontrada, tratarErros } from "./middlewares/erros.js";
 import usuarioRoutes from "./routes/usuario.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import tarefaRoutes from "./routes/tarefa.routes.js";
+import projetoRoutes from "./routes/projeto.routes.js";
 
 const app = express();
 
@@ -20,7 +21,7 @@ app.use(helmet());
 app.use(
   cors({
     origin: env.CORS_ORIGINS,
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
     exposedHeaders: ["X-Total-Count"],
   }),
@@ -55,6 +56,7 @@ app.get("/", (req, res) => {
 app.use(usuarioRoutes);
 app.use(authRoutes);
 app.use(tarefaRoutes);
+app.use(projetoRoutes);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
