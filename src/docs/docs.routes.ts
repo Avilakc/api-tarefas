@@ -13,10 +13,12 @@ const SRI = {
 
 // CSP só desta página: libera a CDN e as imagens inline do Swagger UI.
 // O script de inicialização vem de /docs/init.js, sem precisar de 'unsafe-inline'.
+// A barra final importa: sem ela, o CSP autoriza só um arquivo com
+// exatamente esse caminho, e não os arquivos dentro da pasta.
 const CSP = [
   "default-src 'none'",
-  `script-src 'self' ${CDN}`,
-  `style-src ${CDN}`,
+  `script-src 'self' ${CDN}/`,
+  `style-src ${CDN}/`,
   "img-src 'self' data:",
   "connect-src 'self'",
   "base-uri 'none'",
