@@ -14,10 +14,30 @@ const filtroPorStatus = {
   concluidas: { concluida: true },
 } satisfies Record<ListarTarefasQuery["status"], Prisma.TarefaWhereInput>;
 
+// TEMPORÁRIO (até a issue #5): as rotas /tarefas continuam funcionando sobre
+// o novo modelo. O usuário enxerga as tarefas dos projetos em que é membro
+// e cria tarefas no seu projeto "Pessoal".
+const doUsuario = (usuarioId: number) => ({
+  projeto: { membros: { some: { usuarioId } } },
+});
+
+async function projetoPessoal(usuarioId: number): Promise<number> {
+  const membro = await prisma.membro.findFirst({
+    where: { usuarioId, papel: "DONO", projeto: { nome: "Pessoal" } },
+    orderBy: { projetoId: "asc" },
+  });
+  if (membro) return membro.projetoId;
+
+  const projeto = await prisma.projeto.create({
+    data: { nome: "Pessoal", membros: { create: { usuarioId, papel: "DONO" } } },
+  });
+  return projeto.id;
+}
+
 export async function listarTarefas(req: Request, res: Response) {
   const { status, pagina, limite } = req.validado.query as ListarTarefasQuery;
   const where: Prisma.TarefaWhereInput = {
-    usuarioId: req.usuarioId,
+    ...doUsuario(req.usuarioId),
     ...filtroPorStatus[status],
   };
 
@@ -38,7 +58,7 @@ export async function buscarTarefa(req: Request, res: Response) {
   const { id } = req.validado.params as IdParam;
 
   const tarefa = await prisma.tarefa.findFirst({
-    where: { id, usuarioId: req.usuarioId },
+    where: { id, ...doUsuario(req.usuarioId) },
   });
 
   if (!tarefa) {
@@ -53,7 +73,11 @@ export async function criarTarefa(req: Request, res: Response) {
   const { titulo } = req.validado.body as TarefaInput;
 
   const tarefa = await prisma.tarefa.create({
-    data: { titulo, usuarioId: req.usuarioId },
+    data: {
+      titulo,
+      projetoId: await projetoPessoal(req.usuarioId),
+      criadorId: req.usuarioId,
+    },
   });
 
   res.status(201).json(tarefa);
@@ -64,7 +88,7 @@ export async function atualizarTarefa(req: Request, res: Response) {
 
   try {
     const tarefa = await prisma.tarefa.update({
-      where: { id, usuarioId: req.usuarioId },
+      where: { id, ...doUsuario(req.usuarioId) },
       data: req.validado.body as TarefaUpdate,
     });
     res.json(tarefa);
@@ -81,7 +105,9 @@ export async function deletarTarefa(req: Request, res: Response) {
   const { id } = req.validado.params as IdParam;
 
   try {
-    await prisma.tarefa.delete({ where: { id, usuarioId: req.usuarioId } });
+    await prisma.tarefa.delete({
+      where: { id, ...doUsuario(req.usuarioId) },
+    });
     res.status(204).send();
   } catch (erro) {
     if (erroPrisma(erro, "P2025")) {
